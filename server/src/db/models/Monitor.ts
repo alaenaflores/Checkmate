@@ -351,6 +351,24 @@ const MonitorSchema = new Schema<MonitorDocument>(
 			type: Number,
 			default: 300000,
 		},
+		escalationRules: {
+			type: [
+				{
+					delayMinutes: {
+						type: Number,
+						required: true,
+						min: 1,
+					},
+					emails: {
+						type: [String],
+						required: true,
+						default: [],
+					},
+					_id: false,
+				},
+			],
+			default: [],
+		},
 		recentChecks: {
 			type: [checkSnapshotSchema],
 			default: [],

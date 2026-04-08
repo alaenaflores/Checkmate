@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useEffect } from "react";
 import { logger } from "@/Utils/logger";
 import { useParams, useLocation, useNavigate } from "react-router";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTheme } from "@mui/material";
 import Stack from "@mui/material/Stack";
@@ -203,6 +203,14 @@ const CreateMonitorPage = () => {
 		defaultValues: defaults,
 	});
 	const { control, watch, handleSubmit, clearErrors } = form;
+	const {
+		fields: escalationRuleFields,
+		append: appendEscalationRule,
+		remove: removeEscalationRule,
+	} = useFieldArray({
+		control,
+		name: "escalationRules",
+	});
 
 	useEffect(() => {
 		form.reset(defaults);
@@ -221,6 +229,16 @@ const CreateMonitorPage = () => {
 		() => getGeneralSettingsConfig(watchedType, t),
 		[watchedType, t]
 	);
+
+	const escalationEmailOptions = useMemo(() => {
+		return (notifications ?? [])
+			.filter((notification) => notification.type === "email" && !!notification.address)
+			.map((notification) => ({
+				id: notification.id,
+				address: notification.address as string,
+				name: `${notification.notificationName} (${notification.address})`,
+			}));
+	}, [notifications]);
 
 	const { post, loading: isCreating } = usePost<MonitorFormData, Monitor>();
 	const { patch, loading: isUpdating } = usePatch<MonitorFormData, Monitor>();
@@ -762,6 +780,142 @@ const CreateMonitorPage = () => {
 							);
 						}}
 					/>
+				}
+			/>
+
+			<ConfigBox
+				title={t("pages.createMonitor.form.escalation.title")}
+				subtitle={t("pages.createMonitor.form.escalation.description")}
+				rightContent={
+					<Stack spacing={theme.spacing(LAYOUT.MD)}>
+						{escalationEmailOptions.length === 0 && (
+							<Typography
+								variant="body2"
+								color="text.secondary"
+							>
+								{t("pages.createMonitor.form.escalation.option.noEmailOptions")}
+							</Typography>
+						)}
+
+						{escalationRuleFields.map((rule, index) => (
+							<Stack
+								key={rule.id}
+								spacing={theme.spacing(LAYOUT.SM)}
+								sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: 2 }}
+							>
+								<Stack
+									direction="row"
+									alignItems="center"
+									justifyContent="space-between"
+								>
+									<Typography variant="body2">
+										{t("pages.createMonitor.form.escalation.option.ruleLabel", {
+											index: index + 1,
+										})}
+									</Typography>
+									<IconButton
+										size="small"
+										onClick={() => {
+											removeEscalationRule(index);
+										}}
+										aria-label={t("pages.createMonitor.form.escalation.option.removeRule")}
+									>
+										<Trash2 size={16} />
+									</IconButton>
+								</Stack>
+
+								<Controller
+									name={`escalationRules.${index}.delayMinutes`}
+									control={control}
+									render={({ field, fieldState }) => (
+										<TextField
+											{...field}
+											type="number"
+											value={field.value ?? 0}
+											onChange={(e) => field.onChange(Number(e.target.value || 0))}
+											fieldLabel={t(
+												"pages.createMonitor.form.escalation.option.delay.label"
+											)}
+											fullWidth
+											error={!!fieldState.error}
+											helperText={fieldState.error?.message ?? ""}
+										/>
+									)}
+								/>
+
+								<Controller
+									name={`escalationRules.${index}.emails`}
+									control={control}
+									render={({ field, fieldState }) => (
+										<Stack spacing={theme.spacing(LAYOUT.SM)}>
+											<Autocomplete
+												multiple
+												options={escalationEmailOptions}
+												value={escalationEmailOptions.filter((option) =>
+													(field.value ?? []).includes(option.address)
+												)}
+												getOptionLabel={(option) => option.name}
+												onChange={(_: unknown, newValue: typeof escalationEmailOptions) => {
+													field.onChange(newValue.map((option) => option.address));
+												}}
+												isOptionEqualToValue={(option, value) => option.id === value.id}
+												fieldLabel={t(
+													"pages.createMonitor.form.escalation.option.emails.label"
+												)}
+											/>
+
+											{(field.value ?? []).length > 0 && (
+												<Stack
+													flex={1}
+													width="100%"
+												>
+													{(field.value ?? []).map((email: string, emailIndex: number) => (
+														<Stack
+															direction="row"
+															alignItems="center"
+															key={`${rule.id}-${email}`}
+															width="100%"
+														>
+															<Typography flexGrow={1}>
+																{escalationEmailOptions.find((option) => option.address === email)?.name ?? email}
+															</Typography>
+															<IconButton
+																size="small"
+																onClick={() => {
+																	field.onChange((field.value ?? []).filter((_, i: number) => i !== emailIndex));
+																}}
+																aria-label="Remove escalation email"
+															>
+																<Trash2 size={16} />
+															</IconButton>
+															{emailIndex < (field.value ?? []).length - 1 && <Divider />}
+														</Stack>
+													))}
+												</Stack>
+											)}
+
+											{fieldState.error?.message && (
+												<Typography
+													variant="caption"
+													color="error"
+												>
+													{fieldState.error.message}
+												</Typography>
+											)}
+										</Stack>
+									)}
+								/>
+							</Stack>
+						))}
+
+						<Button
+							variant="outlined"
+							onClick={() => appendEscalationRule({ delayMinutes: 5, emails: [] })}
+							disabled={escalationEmailOptions.length === 0}
+						>
+							{t("pages.createMonitor.form.escalation.option.addRule")}
+						</Button>
+					</Stack>
 				}
 			/>
 

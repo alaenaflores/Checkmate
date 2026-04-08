@@ -27,6 +27,19 @@ const baseSchema = z.object({
 		.number()
 		.min(300000, "Interval must be at least 5 minutes")
 		.optional(),
+	escalationRules: z
+		.array(
+			z.object({
+				delayMinutes: z
+					.number()
+					.int("Escalation delay must be a whole number")
+					.min(1, "Escalation delay must be at least 1 minute"),
+				emails: z
+					.array(z.email("Please enter a valid e-mail address"))
+					.min(1, "At least one escalation email is required"),
+			}),
+		)
+		.optional(),
 });
 
 // HTTP monitor schema
