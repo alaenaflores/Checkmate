@@ -543,6 +543,22 @@
 					"description": "Select the notification channels you want to use",
 					"title": "Notifications"
 				},
+				"escalation": {
+					"title": "Escalation notifications",
+					"description": "Define follow-up alert timings and recipient emails for incidents that continue.",
+					"option": {
+						"ruleLabel": "Escalation step {{index}}",
+						"addRule": "Add escalation step",
+						"removeRule": "Remove escalation step",
+						"noEmailOptions": "No email notifications are configured yet. Create one in the Notifications tab first.",
+						"delay": {
+							"label": "Time before escalation (minutes)"
+						},
+						"emails": {
+							"label": "Escalation email notifications"
+						}
+					}
+				},
 				"type": {
 					"description": "Select the type of check to perform",
 					"optionDockerDescription": "Use Docker to monitor if a container is running.",
